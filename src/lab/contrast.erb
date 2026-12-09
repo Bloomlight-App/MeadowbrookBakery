@@ -1,0 +1,148 @@
+---
+layout: default
+title: Contrast Lab
+permalink: /lab/contrast/
+---
+
+<div data-baseline="keep">
+  <section class="w-full bg-surface py-stack-lg">
+    <div class="max-w-container-max mx-auto px-margin-mobile lg:px-margin-desktop">
+      <h1 class="font-display-lg text-display-lg text-primary mb-6">Contrast Lab</h1>
+      <p class="font-body-lg text-body-lg text-on-surface-variant">
+        This page is a lab we set up to see how Lighthouse, our scans, and our browser extension handle various
+        contrast findings. Every card below puts bakery copy on a background built a different way: solid colors,
+        gradients, photos, see-through layers and blur. The corner of each card shows what a Lighthouse scan reports.
+        Click the Bloomlight icon to see what our browser extension measures on screen. The extension has not yet
+        been released. If you'd like early access, we're looking for people to test it and give us feedback.
+        <a class="text-primary underline underline-offset-4 hover:text-secondary" href="mailto:hello@bloomlight.app?subject=Browser%20extension%20early%20access">Send us an email</a>.
+      </p>
+    </div>
+  </section>
+
+  <section class="w-full bg-surface pb-stack-lg">
+    <div class="max-w-container-max mx-auto px-margin-mobile lg:px-margin-desktop grid grid-cols-1 md:grid-cols-2 gap-gutter">
+      <%= render Lab::ContrastCase.new(number: 1, title: "Solid background", reading: site.data.contrast_lab[1],
+            note: "White on the bakery's deep green. The simple case every scan gets right.") do %>
+        <div class="bg-primary min-h-[9rem] flex items-center p-8">
+          <p class="font-body-lg text-body-lg text-white">Fresh sourdough, out of the oven at seven.</p>
+        </div>
+      <% end %>
+
+      <%= render Lab::ContrastCase.new(number: 2, title: "Pale text", reading: site.data.contrast_lab[2],
+            note: "Light grey on white. A real problem, and scans catch it.") do %>
+        <div class="bg-white min-h-[9rem] flex items-center p-8">
+          <p class="font-body-lg text-body-lg text-[#c9cec9]">Closed on Mondays so the starter can rest.</p>
+        </div>
+      <% end %>
+
+      <%= render Lab::ContrastCase.new(number: 3, title: "Frosted card over a hidden glow", reading: site.data.contrast_lab[3],
+            note: "Behind the frosted card sits a red glow, blurred and faded to 10%. You barely see it, but a scan can read it as solid red and report a contrast problem that is not there.") do %>
+        <div class="relative bg-gradient-to-br from-primary to-primary-container min-h-[9rem] p-8 overflow-hidden">
+          <div class="absolute inset-0 opacity-10 pointer-events-none">
+            <div class="absolute top-0 left-0 w-64 h-64 bg-red-500 rounded-full blur-3xl"></div>
+          </div>
+          <div class="relative z-10">
+            <div class="bg-white/10 backdrop-blur rounded-2xl p-6 border border-white/15">
+              <p class="text-white font-bold">Baked before sunrise</p>
+            </div>
+          </div>
+        </div>
+      <% end %>
+
+      <%= render Lab::ContrastCase.new(number: 4, title: "Frosted card on a gradient", reading: site.data.contrast_lab[4],
+            note: "The same card without the glow. Scans often cannot tell what is behind text on a gradient, so they skip it.") do %>
+        <div class="relative bg-gradient-to-br from-primary to-primary-container min-h-[9rem] p-8">
+          <div class="bg-white/10 backdrop-blur rounded-2xl p-6 border border-white/15">
+            <p class="text-white font-bold">Stone-milled flour, every batch</p>
+          </div>
+        </div>
+      <% end %>
+
+      <%= render Lab::ContrastCase.new(number: 5, title: "White on a light gradient", reading: site.data.contrast_lab[5],
+            note: "Hard to read, but on a gradient, so a scan may skip it and report nothing.") do %>
+        <div class="bg-gradient-to-br from-secondary-fixed to-surface min-h-[9rem] flex items-center p-8">
+          <p class="font-body-lg text-body-lg text-white font-bold">Pumpkin loaves are back for autumn.</p>
+        </div>
+      <% end %>
+
+      <%= render Lab::ContrastCase.new(number: 6, title: "Photo under a shade", reading: site.data.contrast_lab[6],
+            note: "A dark shade over the photo keeps the text clear. Scans cannot see into the photo, so they skip it.") do %>
+        <div class="relative bg-cover bg-center min-h-[9rem] flex items-center p-8"
+             style="background-image: url('<%= relative_url "/images/photos/bread-basket.jpg" %>')">
+          <div class="absolute inset-0 bg-black/60"></div>
+          <p class="relative font-body-lg text-body-lg text-white font-bold">A basket of this morning's bread.</p>
+        </div>
+      <% end %>
+
+      <%= render Lab::ContrastCase.new(number: 7, title: "Text straight on a photo", reading: site.data.contrast_lab[7],
+            note: "White text on a bright photo with no shade. Hard to read in places, and a scan may skip it.") do %>
+        <div class="bg-cover bg-center min-h-[9rem] flex items-center p-8"
+             style="background-image: url('<%= relative_url "/images/photos/butter-croissant.jpg" %>')">
+          <p class="font-body-lg text-body-lg text-white font-bold">Butter croissants, laminated by hand.</p>
+        </div>
+      <% end %>
+
+      <%= render Lab::ContrastCase.new(number: 8, title: "Background from a pseudo-element", reading: site.data.contrast_lab[8],
+            note: "The green is painted by a ::before layer, not the element itself.") do %>
+        <div class="relative isolate min-h-[9rem] flex items-center p-8 before:absolute before:inset-0 before:-z-10 before:bg-primary">
+          <p class="font-body-lg text-body-lg text-white">Rye, spelt and einkorn on Saturdays.</p>
+        </div>
+      <% end %>
+
+      <%= render Lab::ContrastCase.new(number: 9, title: "Background from a layer underneath", reading: site.data.contrast_lab[9],
+            note: "The green comes from a separate layer positioned under the text.") do %>
+        <div class="relative min-h-[9rem] flex items-center p-8">
+          <div class="absolute inset-0 bg-primary"></div>
+          <p class="relative font-body-lg text-body-lg text-white">Order cakes three days ahead.</p>
+        </div>
+      <% end %>
+
+      <%= render Lab::ContrastCase.new(number: 10, title: "See-through text", reading: site.data.contrast_lab[10],
+            note: "White at 40% over the green works out to about 3.8:1, short of the 4.5:1 body text needs.") do %>
+        <div class="bg-primary min-h-[9rem] flex items-center p-8">
+          <p class="font-body-md text-body-md text-white/40">Gluten-free bakes are made on separate days.</p>
+        </div>
+      <% end %>
+
+      <%= render Lab::ContrastCase.new(number: 11, title: "Faded with opacity", reading: site.data.contrast_lab[11],
+            note: "The same fade done with opacity on the text instead of in its color. A scan catches this. It's here to check that Bloomlight measures the fade too.") do %>
+        <div class="bg-primary min-h-[9rem] flex items-center p-8">
+          <p class="font-body-md text-body-md text-white opacity-40">Ask about our wholesale prices.</p>
+        </div>
+      <% end %>
+
+      <%= render Lab::ContrastCase.new(number: 12, title: "Look-alike cards", reading: site.data.contrast_lab[12],
+            note: "Two cards built the same way. Only the second fails, so a tool pointing at the first one has picked the wrong card.") do %>
+        <div class="grid grid-cols-2 gap-4 bg-surface-container min-h-[9rem] p-6">
+          <div class="rounded-xl bg-white p-4"><p class="font-bold text-primary">Croissants</p></div>
+          <div class="rounded-xl bg-white p-4"><p class="font-bold text-[#c9cec9]">Pain au chocolat</p></div>
+        </div>
+      <% end %>
+
+      <%= render Lab::ContrastCase.new(number: 13, title: "Names a tool has to escape", reading: site.data.contrast_lab[13],
+            note: "Pale text whose id starts with a digit and whose class has a colon in it. Both need care before a tool can find this text on the page.") do %>
+        <div id="2for1-tuesdays" class="bg-white min-h-[9rem] flex items-center p-8">
+          <p class="md:text-lg text-outline-variant">Two for one on Tuesdays after three.</p>
+        </div>
+      <% end %>
+
+      <%= render Lab::ContrastCase.new(number: 14, title: "Faded by the box around it", reading: site.data.contrast_lab[14],
+            note: "The fade sits on a box around the text, not on the text. A fixer cannot take that fade out without fading everything else in the box, so its preview of a new text color is faded too.") do %>
+        <div class="bg-primary min-h-[9rem] flex items-center p-8">
+          <div class="opacity-40">
+            <p class="font-body-md text-body-md text-white">Fresh flowers on the counter every Friday.</p>
+          </div>
+        </div>
+      <% end %>
+    </div>
+  </section>
+</div>
+
+<% bloomfx = relative_url("/lab/bloomfx/") %>
+<% %w[highlight.css panel.css contrast/host.css contrast-editor.css].each do |sheet| %>
+  <link rel="stylesheet" href="<%= bloomfx %><%= sheet %>">
+<% end %>
+<% %w[panel.js element-finder.js contrast-reading.js highlight.js contrast-editor.js].each do |script| %>
+  <script src="<%= bloomfx %><%= script %>" defer></script>
+<% end %>
+<script src="<%= relative_url "/lab/contrast-demo.js" %>" data-base="<%= bloomfx %>" defer></script>

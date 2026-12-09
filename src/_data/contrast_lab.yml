@@ -1,0 +1,77 @@
+1:
+  selector: article#case-1 > div.rounded-xl > div.bg-primary > p.font-body-lg
+  label: Fresh sourdough, out of the oven at seven.
+  scan: { result: passes, ratio: 17.93 }
+  measured: { ratio: 17.94, background: "#061b0e" }
+2:
+  selector: article#case-2 > div.rounded-xl > div.bg-white > p.font-body-lg
+  label: Closed on Mondays so the starter can rest.
+  scan: { result: fails, ratio: 1.59 }
+  contrast: { foreground: "#c9cec9", background: "#ffffff", required: 4.5 }
+  measured: { ratio: 1.6, background: "#ffffff" }
+3:
+  selector: 'div.relative > div.relative > div.bg-white\/10 > p.text-white'
+  label: Baked before sunrise
+  scan: { result: fails, ratio: 3.36 }
+  contrast: { foreground: "#ffffff", background: "#f15757", required: 4.5 }
+  measured: { ratio: 11.07, background: "#2e4033" }
+4:
+  selector: 'div.rounded-xl > div.relative > div.bg-white\/10 > p.text-white'
+  label: Stone-milled flour, every batch
+  scan: { result: skipped, reason: a background gradient }
+  measured: { ratio: 11.07, background: "#2e4033" }
+5:
+  selector: article#case-5 > div.rounded-xl > div.bg-gradient-to-br > p.font-body-lg
+  label: Pumpkin loaves are back for autumn.
+  scan: { result: skipped, reason: a background gradient }
+  measured: { ratio: 1.15, background: "#ffecdf" }
+6:
+  selector: article#case-6 > div.rounded-xl > div.relative > p.relative
+  label: A basket of this morning's bread.
+  scan: { result: skipped, reason: a background image }
+  measured: { ratio: 6.55, background: "#615d55" }
+7:
+  selector: article#case-7 > div.rounded-xl > div.bg-cover > p.font-body-lg
+  label: Butter croissants, laminated by hand.
+  scan: { result: skipped, reason: a background image }
+  measured: { ratio: 1.07, background: "#f6f7f7" }
+8:
+  selector: article#case-8 > div.rounded-xl > div.relative > p.font-body-lg
+  label: Rye, spelt and einkorn on Saturdays.
+  scan: { result: skipped, reason: a pseudo-element }
+  measured: { ratio: 17.94, background: "#061b0e" }
+9:
+  selector: article#case-9 > div.rounded-xl > div.relative > p.relative
+  label: Order cakes three days ahead.
+  scan: { result: passes, ratio: 17.93 }
+  measured: { ratio: 17.94, background: "#061b0e" }
+10:
+  selector: article#case-10 > div.rounded-xl > div.bg-primary > p.font-body-md
+  label: Gluten-free bakes are made on separate days.
+  scan: { result: fails, ratio: 3.78 }
+  contrast: { foreground: "#6a766e", background: "#061b0e", required: 4.5 }
+  measured: { ratio: 3.79, background: "#061b0e" }
+11:
+  selector: article#case-11 > div.rounded-xl > div.bg-primary > p.font-body-md
+  label: Ask about our wholesale prices.
+  scan: { result: fails, ratio: 3.78 }
+  contrast: { foreground: "#6a766e", background: "#061b0e", required: 4.5 }
+  measured: { ratio: 3.79, background: "#061b0e" }
+12:
+  selector: div.rounded-xl > div.grid > div.rounded-xl > p.font-bold
+  label: Pain au chocolat
+  scan: { result: fails, ratio: 1.59 }
+  contrast: { foreground: "#c9cec9", background: "#ffffff", required: 4.5 }
+  measured: { ratio: 1.6, background: "#ffffff" }
+13:
+  selector: 'article#case-13 > div.rounded-xl > div#\32 for1-tuesdays > p.md\:text-lg'
+  label: Two for one on Tuesdays after three.
+  scan: { result: fails, ratio: 1.7 }
+  contrast: { foreground: "#c3c8c1", background: "#ffffff", required: 4.5 }
+  measured: { ratio: 1.7, background: "#ffffff" }
+14:
+  selector: div.rounded-xl > div.bg-primary > div.opacity-40 > p.font-body-md
+  label: Fresh flowers on the counter every Friday.
+  scan: { result: fails, ratio: 3.78 }
+  contrast: { foreground: "#6a766e", background: "#061b0e", required: 4.5 }
+  measured: { ratio: 3.79, background: "#061b0e" }

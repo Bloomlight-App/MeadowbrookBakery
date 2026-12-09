@@ -1,0 +1,18 @@
+<article id="case-<%= @number %>" class="flex flex-col gap-stack-sm bg-surface-container-lowest rounded-xl shadow-sm p-6">
+  <header class="flex items-start justify-between gap-4">
+    <h2 class="font-headline-md text-headline-md text-on-surface">
+      <span class="text-on-surface-variant"><%= @number %>.</span> <%= @title %>
+    </h2>
+    <div class="shrink-0 flex items-center gap-2">
+      <span data-scan="<%= scan["result"] %>" class="px-3 py-1 rounded-full font-label-sm text-label-sm <%= scan_classes %>"><%= scan_label %></span>
+      <button type="button" data-bloomlight-finding="<%= bloomlight_json %>" aria-label="Show what Bloomlight shows" title="Show what Bloomlight shows"
+              class="rounded-full p-1.5 bg-surface-container hover:bg-surface-container-high transition-colors">
+        <img src="<%= relative_url "/lab/bloomfx/images/icon-48.png" %>" alt="" width="28" height="28">
+      </button>
+    </div>
+  </header>
+  <div class="rounded-xl overflow-hidden">
+    <%= content %>
+  </div>
+  <p class="font-body-md text-body-md text-on-surface-variant"><%= @note %></p>
+</article>

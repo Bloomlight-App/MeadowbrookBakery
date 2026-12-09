@@ -12,6 +12,14 @@
       <%= yield %>
     </main>
 
+    <% if data.nav_key %>
+      <div id="demo-progress" class="pointer-events-none fixed bottom-4 right-4 z-40 rounded-full border border-outline-variant/50 bg-surface-container-lowest px-4 py-2 text-sm text-primary shadow-md" hidden>
+        <span id="demo-clicks" class="inline-block tabular-nums"></span> clicks
+        <span class="mx-1 text-outline" aria-hidden="true">·</span>
+        <span id="demo-seconds" class="inline-block tabular-nums"></span> left
+      </div>
+    <% end %>
+
     <%= render "footer", metadata: site.metadata %>
     <%= render "disclaimer", metadata: site.metadata %>
     <%# Only where the trackers are: the error pages have nothing to consent to. %>

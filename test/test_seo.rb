@@ -8,6 +8,7 @@ class TestSeo < Bridgetown::Test
     "/shop/" => "#{SITE_URL}/shop/",
     "/events/" => "#{SITE_URL}/events/",
     "/bloomlight/" => "#{SITE_URL}/bloomlight/",
+    "/lab/contrast/" => "#{SITE_URL}/lab/contrast/",
   }.freeze
 
   def meta(property)

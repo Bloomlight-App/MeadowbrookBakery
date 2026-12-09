@@ -94,4 +94,45 @@ class TestPages < Bridgetown::Test
       expect(ctas).must_equal ["Register", "Learn More", "Reserve Seat"]
     end
   end
+
+  describe "/lab/contrast/" do
+    it "renders its heading" do
+      html get "/lab/contrast/"
+
+      expect(document.query_selector("h1").text).must_include "Contrast Lab"
+    end
+
+    it "shows what Lighthouse reports on every case" do
+      html get "/lab/contrast/"
+
+      results = document.query_selector_all("article [data-scan]").map { _1["data-scan"] }
+      expect(results.tally).must_equal("passes" => 2, "fails" => 7, "skipped" => 5)
+    end
+
+    it "shows what Bloomlight shows on every case" do
+      html get "/lab/contrast/"
+
+      shown = document.query_selector_all("[data-bloomlight-finding]").to_h do
+        [_1.ancestors("article").first["id"], JSON.parse(_1["data-bloomlight-finding"])]
+      end
+      expect(shown.length).must_equal 14
+      expect(shown["case-3"]["title"]).must_match(/Baked before sunrise.+ is hard to read\z/)
+      expect(shown["case-3"]["contrast"]["ratio"]).must_equal 3.36
+      expect(shown["case-3"]["measured"]["ratio"]).must_equal 11.07
+    end
+
+    it "says on screen when the scan missed a problem" do
+      html get "/lab/contrast/"
+
+      missed = JSON.parse(document.query_selector("#case-5 [data-bloomlight-finding]")["data-bloomlight-finding"])
+      expect(missed["live"]).must_equal "1.15:1, fails"
+      expect(missed["statusNote"]).must_include "The scan missed it"
+    end
+
+    it "is left out of the deliberately broken baseline" do
+      html get "/lab/contrast/"
+
+      expect(document.query_selector("main [data-baseline='keep']")).wont_be_nil
+    end
+  end
 end

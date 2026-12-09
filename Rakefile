@@ -70,3 +70,17 @@ end
 #     say_status :rake, "I'm a Rake tast =) #{site.config.url}"
 #   end
 # end
+
+desc "Copy the Bloomlight extension's page scripts the contrast lab demo runs on"
+task :vendor_bloomfx, [:build] do |_task, args|
+  build = Pathname(args[:build] || "../../bloomfx/build/chrome")
+  target = Pathname("src/lab/bloomfx")
+  files = %w[highlight.css panel.css contrast-editor.css panel.js element-finder.js contrast-reading.js
+             highlight.js contrast-editor.js contrast color-converter images/icon-48.png]
+  rm_rf target
+  mkdir_p target
+  files.each do |file|
+    mkdir_p target.join(file).dirname
+    cp_r build.join(file), target.join(file)
+  end
+end

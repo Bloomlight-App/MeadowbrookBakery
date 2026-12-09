@@ -1,0 +1,36 @@
+/* Bloomlight's palette for the contrast package's own layout. */
+
+.bloomlight-contrast-editor [data-contrast-tool] {
+  --contrast-surface: var(--bloomlight-card);
+  --contrast-border: var(--bloomlight-border);
+  --contrast-control-border: var(--bloomlight-border);
+  --contrast-muted-foreground: var(--bloomlight-muted-foreground);
+  --contrast-track: var(--bloomlight-muted);
+  --contrast-band: #1d7a4c;
+  --contrast-thumb: var(--bloomlight-foreground);
+  --contrast-thumb-border: var(--bloomlight-card);
+  --contrast-pass: #14532d;
+  --contrast-pass-surface: #dcf3e5;
+  --contrast-fail: #8b2035;
+  --contrast-fail-surface: #fae4e8;
+  --contrast-radius: 0 !important;
+  --contrast-gap: 12px;
+
+  border: 0 !important;
+}
+
+.bloomlight-contrast-editor [data-contrast-tool] * {
+  font-family: inherit !important;
+  font-size: 12px !important;
+}
+
+.bloomlight-contrast-editor [data-contrast-verdicts] {
+  border-top: 1px solid var(--bloomlight-border) !important;
+}
+
+.bloomlight-contrast-note {
+  margin: 0 !important;
+  padding: 0 12px 12px !important;
+  color: var(--bloomlight-muted-foreground) !important;
+  font-size: 11px !important;
+}

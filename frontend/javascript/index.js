@@ -107,10 +107,36 @@ const { bloomlightPage, bloomlightIdleMs } = document.body.dataset
 if (bloomlightPage) {
   const clickKey = "bloomlight-demo-clicks"
   const clickLimit = 8
+  const idleDuration = Number(bloomlightIdleMs)
+  const progress = document.getElementById("demo-progress")
+  const clicksReadout = document.getElementById("demo-clicks")
+  const secondsReadout = document.getElementById("demo-seconds")
+  const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)")
   let demoClicks = 0
   let idleTimer
+  let idleDeadline
   let revealFade
   let revealing = false
+
+  function updateReadout(element, value) {
+    if (element.textContent === value) return
+    const previous = element.textContent
+    element.textContent = value
+    if (previous && !reducedMotion.matches) {
+      element.animate?.([{ opacity: 0.5, transform: "translateY(2px)" }, { opacity: 1, transform: "translateY(0)" }], {
+        duration: 180,
+        easing: "ease-out",
+      })
+    }
+  }
+
+  function readClicks() {
+    try {
+      demoClicks = Number(window.sessionStorage.getItem(clickKey)) || 0
+    } catch {
+      // Keep counting on the current page when storage is unavailable.
+    }
+  }
 
   async function revealBloomlight() {
     if (revealing) return
@@ -122,7 +148,7 @@ if (bloomlightPage) {
     } catch {
       // The in-memory count is already reset.
     }
-    if (document.body.animate && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    if (document.body.animate && !reducedMotion.matches) {
       revealFade = document.body.animate([{ opacity: 1 }, { opacity: 0 }], {
         duration: 220,
         easing: "ease-in",
@@ -139,9 +165,19 @@ if (bloomlightPage) {
 
   function resetIdleTimer() {
     clearTimeout(idleTimer)
-    if (!revealing && !document.hidden) {
-      idleTimer = setTimeout(revealBloomlight, Number(bloomlightIdleMs))
+    if (revealing || document.hidden) return
+    idleDeadline = performance.now() + idleDuration
+    tickIdleTimer()
+  }
+
+  function tickIdleTimer() {
+    const remaining = Math.max(0, idleDeadline - performance.now())
+    updateReadout(secondsReadout, `${Math.ceil(remaining / 1000)}s`)
+    if (remaining === 0) {
+      revealBloomlight()
+      return
     }
+    idleTimer = setTimeout(tickIdleTimer, remaining % 1000 || 1000)
   }
 
   for (const activity of ["pointermove", "pointerdown", "keydown", "scroll", "click"]) {
@@ -153,19 +189,19 @@ if (bloomlightPage) {
     revealFade?.cancel()
     revealFade = undefined
     revealing = false
+    readClicks()
+    updateReadout(clicksReadout, `${demoClicks}/${clickLimit}`)
     resetIdleTimer()
+    progress.hidden = false
   })
 
   document.addEventListener("click", (event) => {
     if (revealing || event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
     if (!event.target.closest("main, header")) return
 
-    try {
-      demoClicks = Number(window.sessionStorage.getItem(clickKey)) || 0
-    } catch {
-      // Keep counting on the current page when storage is unavailable.
-    }
+    readClicks()
     demoClicks += 1
+    updateReadout(clicksReadout, `${demoClicks}/${clickLimit}`)
 
     if (demoClicks >= clickLimit) {
       event.preventDefault()

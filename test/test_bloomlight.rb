@@ -20,6 +20,17 @@ class TestBloomlight < Bridgetown::Test
     expect(document.query_selector("body")["data-bloomlight-idle-ms"]).must_be_nil
   end
 
+  it "gives the bakery both progress readouts and keeps them off the reveal page" do
+    html get "/"
+    progress = document.query_selector("#demo-progress")
+    expect(progress.attributes.key?("hidden")).must_equal true
+    expect(progress.query_selector("#demo-clicks")).wont_be_nil
+    expect(progress.query_selector("#demo-seconds")).wont_be_nil
+
+    html get "/bloomlight/"
+    expect(document.query_selector("#demo-progress")).must_be_nil
+  end
+
   it "fades in only when reduced motion is not requested" do
     html get "/bloomlight/"
 

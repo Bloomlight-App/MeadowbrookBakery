@@ -62,6 +62,16 @@ class TestBaseline < Bridgetown::Test
       expect(d.at_css("button")["style"]).must_include Baseline::WASHED_BUTTON_TEXT
     end
 
+    it "leaves a page marked to keep as it is, but still out of the index" do
+      d = doc(%(<div data-baseline="keep"><p class="text-on-surface-variant">Baked daily</p><img src="/images/photos/olive-focaccia.webp" alt="Focaccia"></div>))
+      before = d.at_css("div").to_html
+
+      Baseline.degrade(d, photos_dir: PHOTOS)
+
+      expect(d.at_css("div").to_html).must_equal before
+      expect(d.at_css('meta[name="robots"]')["content"]).must_equal "noindex"
+    end
+
     it "keeps any style already on the element" do
       d = doc(%(<p class="text-on-surface-variant" style="margin:0">Hi</p>))
 
