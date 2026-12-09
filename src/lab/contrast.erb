@@ -2,7 +2,27 @@
 layout: default
 title: Contrast Lab
 permalink: /lab/contrast/
+description: See how Lighthouse and the Bloomlight browser extension check text contrast on solid colors, gradients, photos, see-through layers and blur.
+image: /images/bloomlight-social.jpg
+image_alt: Bloomlight logo and wordmark over the Meadowbrook Bakery storefront
 ---
+
+<script type="application/ld+json">
+<%== JSON.pretty_generate({
+  "@context" => "https://schema.org",
+  "@type" => "WebPage",
+  "@id" => resource.absolute_url,
+  "url" => resource.absolute_url,
+  "name" => "#{data.title} | #{site.metadata.title}",
+  "description" => data.description,
+  "inLanguage" => "en",
+  "about" => {
+    "@type" => "WebApplication",
+    "name" => "Bloomlight",
+    "url" => "https://bloomlight.app/"
+  }
+}).gsub("<") { "\\u003c" } %>
+</script>
 
 <div data-baseline="keep">
   <section class="w-full bg-surface py-stack-lg">

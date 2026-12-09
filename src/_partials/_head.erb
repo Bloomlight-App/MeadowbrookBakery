@@ -5,8 +5,9 @@
     Held in a variable so <title> and og:title can never drift apart. %>
 <% page_title = resource_title == "Index" ? "#{metadata.title}: #{metadata.tagline}" : "#{resource_title} | #{metadata.title}" %>
 <title><%= page_title %></title>
+<% description = resource.data.description || metadata.description %>
 
-<meta name="description" content="<%= metadata.description %>" />
+<meta name="description" content="<%= description %>" />
 
 <%# High in the head, the way every one of these snippets asks to be — but not on
     the error pages, which opt out of discovery below for the same reason: nobody
@@ -26,10 +27,13 @@
 <meta property="og:type" content="website" />
 <meta property="og:site_name" content="<%= metadata.title %>" />
 <meta property="og:title" content="<%= page_title %>" />
-<meta property="og:description" content="<%= metadata.description %>" />
+<meta property="og:description" content="<%= description %>" />
 <meta property="og:url" content="<%= resource.absolute_url %>" />
 <%# Absolute by necessity: scrapers do not resolve relative og:image paths. %>
-<meta property="og:image" content="<%= absolute_url "/images/photos/hero-meadow.jpg" %>" />
+<meta property="og:image" content="<%= absolute_url(resource.data.image || "/images/photos/hero-meadow.jpg") %>" />
+<% if resource.data.image_alt %>
+<meta property="og:image:alt" content="<%= resource.data.image_alt %>" />
+<% end %>
 <% end %>
 
 <link rel="icon" href="<%= relative_url "/images/favicon.svg" %>" type="image/svg+xml" />

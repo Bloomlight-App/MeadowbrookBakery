@@ -73,6 +73,37 @@ class TestSeo < Bridgetown::Test
     end
   end
 
+  describe "/lab/contrast/ metadata" do
+    it "describes the lab and shares the Bloomlight page's preview image" do
+      html get "/lab/contrast/"
+
+      description = document.query_selector("meta[name='description']")["content"]
+      expect(description).must_include "contrast"
+      expect(meta("og:description")).must_equal description
+      expect(meta("og:image")).must_equal "#{SITE_URL}/images/bloomlight-social.jpg"
+      expect(meta("og:image:alt")).must_include "Meadowbrook Bakery storefront"
+    end
+
+    it "identifies the page and its subject in valid JSON-LD" do
+      html get "/lab/contrast/"
+
+      schema = JSON.parse(document.query_selector("script[type='application/ld+json']").text)
+      expect(schema["@type"]).must_equal "WebPage"
+      expect(schema["url"]).must_equal PAGES.fetch("/lab/contrast/")
+      expect(schema["about"]["name"]).must_equal "Bloomlight"
+    end
+  end
+
+  describe "a page without its own metadata" do
+    it "keeps the bakery's description and preview image" do
+      html get "/shop/"
+
+      expect(document.query_selector("meta[name='description']")["content"]).must_include "Meadowbrook Bakery"
+      expect(meta("og:image")).must_equal "#{SITE_URL}/images/photos/hero-meadow.jpg"
+      expect(meta("og:image:alt")).must_be_nil
+    end
+  end
+
   describe "/sitemap.xml" do
     it "lists every browsable page" do
       locs = get("/sitemap.xml").body.scan(%r{<loc>(.*?)</loc>}).flatten

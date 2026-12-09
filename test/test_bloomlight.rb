@@ -41,13 +41,11 @@ class TestBloomlight < Bridgetown::Test
   it "shows the butterfly toy and both Bloomlight links on the reveal page" do
     html get "/bloomlight/"
 
-    expect(document.query_selector("h1").text).must_equal "Meet Bloomlight"
-    expect(document.query_selector(".lockup")).wont_be_nil
+    expect(document.query_selector("h1 .lockup")["aria-label"]).must_equal "Bloomlight"
     expect(document.query_selector("#flutter")).wont_be_nil
+    expect(document.query_selector("main > a.cta")["href"]).must_equal "https://bloomlight.app/sample-report"
     links = document.query_selector_all("nav a").map { _1["href"] }
-    expect(links).must_include "https://bloomlight.app/"
-    expect(links).must_include "https://bloomlight.app/sample-report"
-    expect(links).must_include "/"
+    expect(links).must_equal ["https://bloomlight.app/", "/"]
     expect(document.query_selector("body")["data-bloomlight-page"]).must_be_nil
   end
 end
