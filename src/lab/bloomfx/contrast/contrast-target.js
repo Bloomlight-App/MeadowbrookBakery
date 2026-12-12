@@ -39,8 +39,11 @@ export class ContrastTarget {
     this.#listener = undefined;
   }
 
+  // With an image, `result.background` is only the pixel that limits the
+  // text, so painting it would cover the image with a flat colour.
   apply(result) {
     Object.entries(this.#properties).forEach(([role, property]) => {
+      if (role === "background" && result.image) return;
       this.#element.style.setProperty(property, result[role]);
     });
   }

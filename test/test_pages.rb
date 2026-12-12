@@ -129,6 +129,21 @@ class TestPages < Bridgetown::Test
       expect(missed["statusNote"]).must_include "The scan missed it"
     end
 
+    it "hands the fixer the background behind a card the scan cannot see into" do
+      html get "/lab/contrast/"
+
+      backgrounds = document.query_selector("script[data-backgrounds]")["data-backgrounds"]
+      get "#{backgrounds}case-3.png"
+      expect(last_response.content_type).must_equal "image/png"
+    end
+
+    it "offers the checker on its own, starting from the bakery's colors" do
+      html get "/lab/contrast/"
+
+      checker = document.query_selector("main [data-baseline='keep'] [data-lab-contrast-checker]")
+      expect([checker["data-foreground"], checker["data-background"]]).must_equal ["#ffffff", "#315c45"]
+    end
+
     it "is left out of the deliberately broken baseline" do
       html get "/lab/contrast/"
 

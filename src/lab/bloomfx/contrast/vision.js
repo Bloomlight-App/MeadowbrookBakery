@@ -46,3 +46,17 @@ export const simulate = (value, vision = "typical") => {
     ),
   );
 };
+
+const LUMINANCE = [0.2126, 0.7152, 0.0722];
+
+// The same simulation as an SVG `feColorMatrix`, for an image: filters work
+// in linear RGB by default, as the matrices do.
+export const colorMatrix = (vision) => {
+  if (!VISIONS.includes(vision)) {
+    throw new RangeError(`Unknown vision: ${vision}`);
+  }
+  if (vision === "typical") return null;
+
+  const rows = vision === "achromatopsia" ? [LUMINANCE, LUMINANCE, LUMINANCE] : MATRICES[vision];
+  return [...rows.map((row) => [...row, 0, 0]), [0, 0, 0, 1, 0]].flat().join(" ");
+};

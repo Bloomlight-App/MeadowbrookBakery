@@ -156,6 +156,18 @@ image_alt: Bloomlight logo and wordmark over the Meadowbrook Bakery storefront
       <% end %>
     </div>
   </section>
+
+  <section class="w-full bg-surface pb-stack-lg">
+    <div class="max-w-container-max mx-auto px-margin-mobile lg:px-margin-desktop">
+      <h2 class="font-headline-md text-headline-md text-on-surface mb-4">Try your own</h2>
+      <p class="font-body-md text-body-md text-on-surface-variant mb-6">
+        The same checker the fixer uses, on its own. Paste your text and background colors, or use one of your own
+        photos as the background and lay a dark or light shade over it until the text passes.
+      </p>
+      <section data-lab-contrast-checker data-contrast-tool data-foreground="#ffffff" data-background="#315c45"
+               data-required="4.5"></section>
+    </div>
+  </section>
 </div>
 
 <% bloomfx = relative_url("/lab/bloomfx/") %>
@@ -165,4 +177,12 @@ image_alt: Bloomlight logo and wordmark over the Meadowbrook Bakery storefront
 <% %w[panel.js element-finder.js contrast-reading.js highlight.js contrast-editor.js].each do |script| %>
   <script src="<%= bloomfx %><%= script %>" defer></script>
 <% end %>
-<script src="<%= relative_url "/lab/contrast-demo.js" %>" data-base="<%= bloomfx %>" defer></script>
+<script src="<%= relative_url "/lab/contrast-demo.js" %>" data-base="<%= bloomfx %>"
+        data-backgrounds="<%= relative_url "/lab/backgrounds/" %>" defer></script>
+<script type="module">
+  import { ContrastTool, tool } from "<%= bloomfx %>contrast/index.js";
+
+  const checker = document.querySelector("[data-lab-contrast-checker]");
+  checker.innerHTML = tool();
+  new ContrastTool(checker).connect();
+</script>

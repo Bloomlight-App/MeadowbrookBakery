@@ -84,3 +84,31 @@ task :vendor_bloomfx, [:build] do |_task, args|
     cp_r build.join(file), target.join(file)
   end
 end
+
+desc "Sample the backgrounds behind the contrast lab's shaded cards, so the fixer can shade them without the extension"
+task :lab_backgrounds, [:url] do |_task, args|
+  require "nokolexbor"
+  require "tmpdir"
+
+  page = "#{args[:url] || "http://localhost:4000/lab/contrast/"}?backgrounds"
+  chrome = ENV.fetch("CHROME", "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome")
+  flags = %w[--headless=new --hide-scrollbars --force-device-scale-factor=1 --window-size=1280,6000]
+  target = Pathname("src/lab/backgrounds")
+
+  Dir.mktmpdir do |directory|
+    shot = File.join(directory, "lab.png")
+    dom = IO.popen([chrome, *flags, "--dump-dom", page], err: File::NULL, &:read)
+    sh chrome, *flags, "--screenshot=#{shot}", page, err: File::NULL
+    cards = Nokolexbor::HTML(dom).css("article[data-background]")
+    abort "No shaded cards at #{page}. Is the site running?" if cards.empty?
+
+    rm_rf target
+    mkdir_p target
+    cards.each do |card|
+      x, y, width, height = card["data-background"].split.map(&:to_i)
+      # The fixer measures at most 4,096 pixels, so the sample is no bigger.
+      sh "magick", shot, "-crop", "#{width}x#{height}+#{x}+#{y}", "+repage", "-resize", "4096@>",
+         target.join("#{card["id"]}.png").to_s
+    end
+  end
+end

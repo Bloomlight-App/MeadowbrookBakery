@@ -1,6 +1,6 @@
 import { FORMATS } from "../color-converter/index.js";
 import { WCAG_TEXT_THRESHOLDS } from "./contrast-checker.js";
-import { VISIONS } from "./vision.js";
+import { VISIONS, colorMatrix } from "./vision.js";
 
 export const ROLES = ["foreground", "background"];
 
@@ -23,6 +23,9 @@ export const LABELS = {
   backgroundPicker: "Pick the background color",
   foregroundLightness: "Text lightness",
   backgroundLightness: "Background lightness",
+  image: "Use an image as the background",
+  removeImage: "Remove the image",
+  imageHint: "Drag to lay a dark or light shade over the image. Copy gives you the CSS.",
   previewHeading: "The quick brown fox",
   previewBody: "The quick brown fox jumps over the lazy dog",
   previewSmall: "Small text at 14px",
@@ -68,6 +71,18 @@ const COPY_ICON = `
     <path d="M5 15V6a2 2 0 0 1 2-2h9"></path>
   </svg>`;
 
+const IMAGE_ICON = `
+  <svg viewBox="0 0 24 24" aria-hidden="true">
+    <rect x="3" y="4" width="18" height="16" rx="2"></rect>
+    <circle cx="9" cy="10" r="2"></circle>
+    <path d="m21 16-5-5-9 9"></path>
+  </svg>`;
+
+const REMOVE_ICON = `
+  <svg viewBox="0 0 24 24" aria-hidden="true">
+    <path d="M6 6l12 12M18 6 6 18"></path>
+  </svg>`;
+
 let formatPickers = 0;
 
 export const formatPicker = ({ labels } = {}) => {
@@ -101,9 +116,25 @@ const range = (role, copy) => `
     <span data-contrast-start aria-hidden="true"></span>
   </span>`;
 
+// The background can be an image instead of a colour. While it is, the field
+// names the file, or the shade when the image came from a page rather than a
+// file, and the slider lays a shade over it.
+const IMAGE_NAME = `
+      <output data-contrast-image-name></output>`;
+
+const imageButtons = (copy) => `
+      <label data-contrast-image-pick title="${copy.image}">
+        <input type="file" accept="image/*" aria-label="${copy.image}" data-contrast-image>
+        ${IMAGE_ICON}
+      </label>
+      <button type="button" data-contrast-image-remove
+        aria-label="${copy.removeImage}" title="${copy.removeImage}">
+        ${REMOVE_ICON}
+      </button>`;
+
 // Both inputs write the same role, so a host can offer the picker, the text
 // field, or keep both in step without wiring anything.
-const colorField = (role, copy) => `
+const colorField = (role, copy, image = false) => `
   <div data-contrast-role="${role}">
     <span data-contrast-heading>
       ${copy[role]}
@@ -112,14 +143,15 @@ const colorField = (role, copy) => `
     <span data-contrast-field>
       <input type="color" aria-label="${copy[`${role}Picker`]}" data-contrast-color="${role}">
       <input type="text" inputmode="text" autocomplete="off" spellcheck="false"
-        aria-label="${copy[role]}" data-contrast-color="${role}">
+        aria-label="${copy[role]}" data-contrast-color="${role}">${role === "background" ? IMAGE_NAME : ""}
       <button type="button" data-contrast-copy="${role}"
         aria-label="${copy[`${role}Copy`]}" title="${copy[`${role}Copy`]}">
         ${COPY_ICON}
         <span>${copy.copy}</span>
-      </button>
+      </button>${image ? imageButtons(copy) : ""}
     </span>
-    <small data-contrast-hint>${copy.hint}</small>
+    <small data-contrast-hint>${copy.hint}</small>${image ? `
+    <small data-contrast-image-hint>${copy.imageHint}</small>` : ""}
     ${range(role, copy)}
     <span data-contrast-role-footer>
       <small>${copy.shortNote}</small>
@@ -165,13 +197,15 @@ const tabs = (copy, { swap, reset }) => {
     </div>`;
 };
 
-export const colorFields = ({ swap = true, reset = true, labels } = {}) => {
+// `image: false` leaves out the image background, for a host with nowhere to
+// show one.
+export const colorFields = ({ swap = true, reset = true, image = true, labels } = {}) => {
   const copy = labelsFor(labels);
 
   return `
     <div data-contrast-colors>
       ${tabs(copy, { swap, reset })}
-      ${colorField("foreground", copy)}${swap ? swapButton(copy) : ""}${colorField("background", copy)}
+      ${colorField("foreground", copy)}${swap ? swapButton(copy) : ""}${colorField("background", copy, image)}
     </div>`;
 };
 
@@ -199,6 +233,16 @@ export const preview = ({ labels } = {}) => {
         </label>`,
         ).join("")}
       </fieldset>
+      <svg data-contrast-vision-filters aria-hidden="true" focusable="false">
+        ${VISIONS.filter((vision) => vision !== "typical")
+          .map(
+            (vision) => `
+        <filter id="${name}-${vision}" data-contrast-vision-filter="${vision}">
+          <feColorMatrix type="matrix" values="${colorMatrix(vision)}"></feColorMatrix>
+        </filter>`,
+          )
+          .join("")}
+      </svg>
       <article data-contrast-sample>
         <p data-contrast-vision-note hidden>
           ${VISIONS.filter((vision) => vision !== "typical")
@@ -248,12 +292,13 @@ export const verdict = ({ reset = true, labels } = {}) => {
 };
 
 // The whole tool. `preview: false` drops the sample text, for a host whose page
-// is already showing the colours on something real.
+// is already showing the colours on something real. It drops the image
+// background too, which only the sample can show, unless `image` says otherwise.
 export const tool = (options = {}) => `
   ${options.preview === false ? "" : preview(options)}
   ${verdict(options)}
   <form>
     ${formatPicker(options)}
-    ${colorFields(options)}
+    ${colorFields({ ...options, image: options.image ?? options.preview !== false })}
     ${note(options)}
   </form>`;

@@ -10,17 +10,22 @@ export class ContrastAdvisor {
     const adjustable = Color.from(color);
     const fixed = Color.from(against);
     this.checker.check(adjustable, fixed, required);
+
+    return this.bands(this.#ratioAt(adjustable, fixed), required);
+  }
+
+  // `ratioAt` takes a position from 0 to 100 and returns the contrast there,
+  // so the sweep works for anything a slider moves, not only lightness.
+  bands(ratioAt, required = 4.5) {
     const bands = [];
     let start = null;
 
-    for (let lightness = 0; lightness <= 100; lightness += 1) {
-      const passes =
-        this.checker.ratio(adjustable.withLightness(lightness), fixed) >=
-        required;
+    for (let position = 0; position <= 100; position += 1) {
+      const passes = ratioAt(position) >= required;
 
-      if (passes && start === null) start = lightness;
+      if (passes && start === null) start = position;
       if (!passes && start !== null) {
-        bands.push(this.#band(start, lightness - 1));
+        bands.push(this.#band(start, position - 1));
         start = null;
       }
     }
@@ -65,10 +70,15 @@ export class ContrastAdvisor {
     required = 4.5,
     { bands = this.passingBands(color, against, required) } = {},
   ) {
-    const adjustable = Color.from(color);
-    const fixed = Color.from(against);
-    const passes = (value) =>
-      this.checker.ratio(adjustable.withLightness(value), fixed) >= required;
+    return this.ranges(
+      this.#ratioAt(Color.from(color), Color.from(against)),
+      required,
+      bands,
+    );
+  }
+
+  ranges(ratioAt, required = 4.5, bands = this.bands(ratioAt, required)) {
+    const passes = (position) => ratioAt(position) >= required;
 
     return Object.freeze(
       bands.map(({ from, to }) =>
@@ -78,6 +88,11 @@ export class ContrastAdvisor {
         }),
       ),
     );
+  }
+
+  #ratioAt(adjustable, fixed) {
+    return (lightness) =>
+      this.checker.ratio(adjustable.withLightness(lightness), fixed);
   }
 
   #refine(passes, passing, failing) {

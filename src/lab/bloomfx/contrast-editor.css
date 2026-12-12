@@ -34,3 +34,13 @@
   color: var(--bloomlight-muted-foreground) !important;
   font-size: 11px !important;
 }
+
+[data-bloomlight-backdrop="before-color"]::before,
+[data-bloomlight-backdrop="after-color"]::after {
+  background-color: var(--bloomlight-backdrop) !important;
+}
+
+[data-bloomlight-backdrop="before-image"]::before,
+[data-bloomlight-backdrop="after-image"]::after {
+  background-image: var(--bloomlight-backdrop) !important;
+}

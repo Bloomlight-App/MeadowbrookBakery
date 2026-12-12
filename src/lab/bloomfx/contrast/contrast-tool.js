@@ -5,6 +5,7 @@ import {
   ContrastChecker,
   WCAG_TEXT_THRESHOLDS,
 } from "./contrast-checker.js";
+import { BROWSER_IMAGES, ImageBackground, UNSHADED, overlayCss, shadeLayer } from "./image-background.js";
 import { VISIONS, simulate } from "./vision.js";
 
 const ROLES = ["foreground", "background"];
@@ -19,6 +20,12 @@ export const SUMMARIES = Object.freeze({
   large: "Only passes as large text",
   none: "Fails at every level",
 });
+
+const shadeName = (shade) => {
+  const { rgb, alpha } = shadeLayer(shade);
+  if (alpha === 0) return "No shade";
+  return `${Math.round(alpha * 100)}% ${rgb[0] ? "white" : "black"} shade`;
+};
 
 const levelOf = ({ standards }) => {
   if (standards["aaa-normal"].passes) return "all";
@@ -35,11 +42,14 @@ export class ContrastTool {
   #colors;
   #connected = false;
   #format;
+  #image = null;
+  #images;
   #listeners = [];
   #originals;
   #required;
   #result;
   #root;
+  #shade = UNSHADED;
   #showPreview;
   #vision;
 
@@ -55,6 +65,7 @@ export class ContrastTool {
     this.#checker = checker;
     this.#advisor = advisor;
     this.#clipboard = options.clipboard ?? globalThis.navigator?.clipboard;
+    this.#images = options.images ?? BROWSER_IMAGES;
     this.#format = options.format ?? root.dataset.format ?? "hex";
     this.#assertFormat(this.#format);
     this.#showPreview =
@@ -76,8 +87,9 @@ export class ContrastTool {
   }
 
   get changed() {
-    return ROLES.some(
-      (role) => this.#colors[role].hex !== this.#originals[role].hex,
+    return (
+      this.#shade !== UNSHADED ||
+      ROLES.some((role) => this.#colors[role].hex !== this.#originals[role].hex)
     );
   }
 
@@ -106,6 +118,18 @@ export class ContrastTool {
     this.#all("[data-contrast-reset]").forEach((button) => {
       this.#listen(button, "click", () => this.reset());
     });
+    this.#all("[data-contrast-image]").forEach((input) => {
+      this.#listen(input, "change", () => {
+        const [file] = input.files;
+        input.value = "";
+        if (!file) return;
+        input.removeAttribute("aria-invalid");
+        this.loadImage(file).catch(() => input.setAttribute("aria-invalid", "true"));
+      });
+    });
+    this.#all("[data-contrast-image-remove]").forEach((button) => {
+      this.#listen(button, "click", () => this.clearImage());
+    });
 
     this.#connected = true;
     this.render();
@@ -118,6 +142,7 @@ export class ContrastTool {
     });
     this.#listeners = [];
     this.#connected = false;
+    this.#releaseImage();
   }
 
   setFormat(format) {
@@ -130,7 +155,11 @@ export class ContrastTool {
     this.#assertRole(role);
     if (!this.#clipboard?.writeText) return false;
 
-    await this.#clipboard.writeText(this.#colors[role].toFormat(this.#format));
+    await this.#clipboard.writeText(
+      role === "background" && this.#image
+        ? this.#imageCss()
+        : this.#colors[role].toFormat(this.#format),
+    );
     this.#all(`[data-contrast-copy="${role}"]`).forEach((button) => {
       button.dataset.copied = "true";
     });
@@ -155,7 +184,34 @@ export class ContrastTool {
     return this.render();
   }
 
+  async loadImage(file) {
+    return this.setImage(await this.#images.read(file));
+  }
+
+  // `pixels` are RGBA, as a canvas returns them; keep them to a few thousand,
+  // because every slider move measures them. `url` paints the preview, and
+  // `layers` are the `background-image` layers the shade goes over, which
+  // default to the file `name`. A host shading something already on a page,
+  // with no file of its own, passes that element's layers and no `url`.
+  setImage({ pixels, url = null, name = null, layers = `url("${name}")` }) {
+    const background = new ImageBackground(pixels);
+    this.#releaseImage();
+    this.#image = { background, url, name, layers };
+    this.#shade = UNSHADED;
+    this.render();
+    return this.#result;
+  }
+
+  clearImage() {
+    this.#releaseImage();
+    this.#shade = UNSHADED;
+    this.render();
+    return this.#result;
+  }
+
   swap() {
+    if (this.#image) return this.#result;
+
     [this.#bases.foreground, this.#bases.background] = [
       this.#bases.background,
       this.#bases.foreground,
@@ -169,6 +225,7 @@ export class ContrastTool {
   }
 
   reset() {
+    this.#shade = UNSHADED;
     this.#bases = { ...this.#originals };
     this.#colors = { ...this.#originals };
     this.render();
@@ -194,6 +251,11 @@ export class ContrastTool {
     this.#root.style.setProperty(
       "--contrast-background",
       this.#result.background,
+    );
+    this.#root.dataset.image = String(Boolean(this.#image));
+    this.#root.style.setProperty(
+      "--contrast-image",
+      this.#image?.url ? this.#shaded(`url("${this.#image.url}")`) : "none",
     );
     this.#all("[data-contrast-preview]").forEach((element) => {
       element.hidden = !this.#showPreview;
@@ -228,6 +290,10 @@ export class ContrastTool {
     this.#all("[data-contrast-reset]").forEach((button) => {
       button.disabled = !this.changed;
     });
+    this.#all("[data-contrast-swap]").forEach((button) => {
+      button.disabled = Boolean(this.#image);
+    });
+    this.#text("[data-contrast-image-name]", this.#image ? (this.#image.name ?? shadeName(this.#shade)) : "");
 
     this.#dispatchChange();
     return this.#result;
@@ -249,12 +315,48 @@ export class ContrastTool {
     if (!VISIONS.includes(vision)) throw new RangeError(`Unknown vision: ${vision}`);
   }
 
+  // With an image, the background is the pixel a reader has to fight, and the
+  // result carries the shade so a host recolouring a real page lays it over
+  // the image rather than painting that pixel as a solid colour.
   #check() {
-    return this.#checker.check(
+    if (!this.#image) {
+      return this.#checker.check(
+        this.#colors.foreground,
+        this.#colors.background,
+        this.#required,
+      );
+    }
+
+    const result = this.#checker.check(
       this.#colors.foreground,
-      this.#colors.background,
+      this.#image.background.worst(this.#colors.foreground, this.#shade),
       this.#required,
     );
+    return Object.freeze({
+      ...result,
+      image: Object.freeze({
+        shade: this.#shade,
+        overlay: overlayCss(this.#shade),
+        url: this.#image.url,
+        name: this.#image.name,
+        backgroundImage: this.#shaded(this.#image.layers),
+      }),
+    });
+  }
+
+  #shaded(layers) {
+    const overlay = overlayCss(this.#shade);
+    if (!overlay) return layers;
+    return layers === "none" ? overlay : `${overlay}, ${layers}`;
+  }
+
+  #imageCss() {
+    return `background-image: ${this.#shaded(this.#image.layers)};`;
+  }
+
+  #releaseImage() {
+    if (this.#image?.url) this.#images.release(this.#image.url);
+    this.#image = null;
   }
 
   #dispatchChange() {
@@ -295,32 +397,54 @@ export class ContrastTool {
     this.#render(input);
   }
 
+  // With an image, the background's slider sets the shade over it instead of
+  // a colour's lightness, on the same 0–100 track.
+  #shading(role) {
+    return role === "background" && Boolean(this.#image);
+  }
+
   #setLightness(role, lightness, editing) {
-    this.#colors[role] = this.#bases[role].withLightness(lightness);
+    if (this.#shading(role)) this.#shade = lightness;
+    else this.#colors[role] = this.#bases[role].withLightness(lightness);
     return this.#render(editing);
   }
 
-  #renderRange(role, bands) {
+  // The contrast at each slider position. With an image, both sliders are
+  // measured against it, because which pixels limit the text depends on how
+  // light the text is.
+  #ratioAt(role) {
     const base = this.#bases[role];
-    const ranges = this.#advisor.passingRanges(
-      base,
-      this.#colors[OPPOSITE_ROLE[role]],
-      this.#required,
-      { bands },
-    );
+    const image = this.#image?.background;
+
+    if (this.#shading(role)) {
+      return (shade) => image.ratio(this.#colors.foreground, shade);
+    }
+    if (image) {
+      return (lightness) => image.ratio(base.withLightness(lightness), this.#shade);
+    }
+
+    const other = this.#colors[OPPOSITE_ROLE[role]];
+    return (lightness) => this.#checker.ratio(base.withLightness(lightness), other);
+  }
+
+  #renderRange(role, ratioAt, bands) {
+    const ranges = this.#advisor.ranges(ratioAt, this.#required, bands);
+    const shading = this.#shading(role);
     const scale = [0, 50, 100]
-      .map((stop) => base.withLightness(stop).hex)
+      .map((stop) =>
+        shading
+          ? this.#image.background.average(stop).hex
+          : this.#bases[role].withLightness(stop).hex,
+      )
       .join(", ");
+    const start = shading ? UNSHADED : Math.round(this.#bases[role].hsl[2]);
 
     this.#all(`[data-contrast-range="${role}"]`).forEach((range) => {
       range.style.setProperty(
         "--contrast-scale",
         `linear-gradient(to right, ${scale})`,
       );
-      range.style.setProperty(
-        "--contrast-start",
-        String(Math.round(base.hsl[2])),
-      );
+      range.style.setProperty("--contrast-start", String(start));
     });
     this.#all(`[data-contrast-range="${role}"] [data-contrast-marker]`).forEach(
       (element, index) => {
@@ -336,11 +460,9 @@ export class ContrastTool {
 
   #renderRole(role, editing) {
     const color = this.#colors[role];
-    const bands = this.#advisor.passingBands(
-      this.#bases[role],
-      this.#colors[OPPOSITE_ROLE[role]],
-      this.#required,
-    );
+    const ratioAt = this.#ratioAt(role);
+    const bands = this.#advisor.bands(ratioAt, this.#required);
+    const position = this.#shading(role) ? this.#shade : color.hsl[2];
 
     this.#all(`[data-contrast-color="${role}"]`).forEach((input) => {
       if (input === editing) return;
@@ -348,24 +470,31 @@ export class ContrastTool {
     });
     this.#text(`[data-contrast-started="${role}"]`, this.#bases[role].toFormat(this.#format));
     this.#all(`[data-contrast-lightness="${role}"]`).forEach((input) => {
-      if (input !== editing) input.value = String(color.hsl[2]);
+      if (input !== editing) input.value = String(position);
     });
     this.#text(`[data-contrast-value="${role}"]`, color.hex);
     this.#text(
       `[data-contrast-guidance="${role}"]`,
-      bands.length
-        ? `Passes at ${bands.map((band) => band.description).join(" or ")}`
-        : "No lightness of this color passes; adjust the other color",
+      this.#shading(role)
+        ? ""
+        : bands.length
+          ? `Passes at ${bands.map((band) => band.description).join(" or ")}`
+          : "No lightness of this color passes; adjust the other color",
     );
-    this.#renderRange(role, bands);
+    this.#renderRange(role, ratioAt, bands);
   }
 
   #renderVision() {
     const [foreground, background] = ROLES.map((role) =>
-      simulate(this.#colors[role], this.#vision),
+      simulate(this.#result[role], this.#vision),
     );
 
     this.#root.dataset.vision = this.#vision;
+    const filter = this.#all(`[data-contrast-vision-filter="${this.#vision}"]`)[0];
+    this.#root.style.setProperty(
+      "--contrast-vision-filter",
+      filter ? `url("#${filter.id}")` : "none",
+    );
     this.#root.style.setProperty("--contrast-seen-foreground", foreground.hex);
     this.#root.style.setProperty("--contrast-seen-background", background.hex);
     this.#text(

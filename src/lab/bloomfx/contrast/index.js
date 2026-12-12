@@ -6,7 +6,16 @@ export {
 } from "./contrast-checker.js";
 export { ContrastTarget } from "./contrast-target.js";
 export { ContrastTool, SUMMARIES } from "./contrast-tool.js";
-export { VISIONS, simulate } from "./vision.js";
+export {
+  BROWSER_IMAGES,
+  ImageBackground,
+  PIXEL_BUDGET,
+  UNSHADED,
+  WORST_SHARE,
+  overlayCss,
+  shadeLayer,
+} from "./image-background.js";
+export { VISIONS, colorMatrix, simulate } from "./vision.js";
 export {
   ROLES,
   STANDARDS,

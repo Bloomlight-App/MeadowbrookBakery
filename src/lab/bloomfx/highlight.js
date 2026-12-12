@@ -152,6 +152,15 @@
         body.append(convert);
       }
 
+      if (finding.reload) {
+        const reload = document.createElement('button');
+        reload.type = 'button';
+        reload.className = 'bloomlight-highlight-action';
+        reload.textContent = 'Reload without cache';
+        reload.onclick = () => host.send({ action: 'reloadUncached', card: finding });
+        body.append(reload);
+      }
+
       if (finding.statusNote) body.append(noteBlock(finding.statusNote, 'status'));
 
       return card;
